@@ -1,4 +1,4 @@
-# Task 2: Building your JABA Application
+# Task 2: Building the JABA Application
 ## Application must support:
 * A one-command or clearly scripted local setup (e.g., docker-compose up or setup.sh +
 README.md) and pre-seeded credentials for your test accounts.
