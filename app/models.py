@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
@@ -39,4 +41,26 @@ class InventoryItem(db.Model):
     quantity = db.Column(db.Integer, nullable=False, default=0)
 
     owner = db.relationship("User", back_populates="inventory_items")
+
+
+class AuditLog(db.Model):
+    """Security audit log for denied access and authorization events."""
+
+    __tablename__ = "audit_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    action = db.Column(db.String(120), nullable=False)
+    target_resource = db.Column(db.String(160), nullable=True)
+    timestamp = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
+# TODO (Feature C): Add LoginAttempt model for login rate-limiting (R7).
+
 

@@ -23,8 +23,11 @@ def create_app(test_config=None):
     # Import models before create_all so both application and session tables exist.
     from . import models  # noqa: F401
     from .auth import auth
+    from .routes import inventory
 
     app.register_blueprint(auth)
+    app.register_blueprint(inventory)
+    # TODO (Feature C): Register admin blueprint when implemented.
 
     @app.before_request
     def enforce_idle_timeout():

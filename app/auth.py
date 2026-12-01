@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from functools import wraps
 import time
 
@@ -5,7 +6,7 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 from sqlalchemy import select
 
 from .extensions import db
-from .models import InventoryItem, User
+from .models import AuditLog, InventoryItem, User
 
 auth = Blueprint("auth", __name__)
 _USER_NOT_LOADED = object()
@@ -23,19 +24,31 @@ def current_user():
 
 
 def log_denied_access(user, action: str, item=None) -> None:
-    """Record denied actions with actor identity and a UTC timestamp."""
-    timestamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    user_id = user.id if user is not None else "anonymous"
+    """Record denied actions in AuditLog and application logs with a UTC timestamp."""
+    now = datetime.now(timezone.utc)
+    timestamp = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    actor_label = user.id if user is not None else "anonymous"
     item_id = item.id if item is not None else None
+    target_resource = f"InventoryItem:{item_id}" if item_id is not None else None
+
+    audit_entry = AuditLog(
+        user_id=user.id if user is not None else None,
+        action=action,
+        target_resource=target_resource,
+        timestamp=now,
+    )
+    db.session.add(audit_entry)
+    db.session.commit()
+
     current_app.logger.warning(
         "Access denied: user_id=%s action=%s item_id=%s timestamp_utc=%s",
-        user_id,
+        actor_label,
         action,
         item_id,
         timestamp,
         extra={
             "security_event": "access_denied",
-            "user_id": user_id,
+            "user_id": actor_label,
             "action": action,
             "item_id": item_id,
             "timestamp_utc": timestamp,
@@ -82,6 +95,7 @@ def require_item_access(user, item: InventoryItem, action: str) -> None:
 
 @auth.route("/login", methods=["GET", "POST"])
 def login():
+    # TODO (Feature C): Enforce login rate-limiting (HTTP 429 after 5 failed attempts in 5 minutes) (R7).
     if current_user() is not None:
         return redirect(url_for("home"))
 

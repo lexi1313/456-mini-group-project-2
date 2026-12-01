@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Edit {{ item.name }} | JABA Inventory</title></head>
+  <body>
+    <main>
+      <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('inventory.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('inventory.view_item', item_id=item.id) }}">Back to Item</a>
+      </nav>
+      <h1>Edit Inventory Item</h1>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<p role="alert" class="{{ category }}">{{ message }}</p>{% endfor %}
+      {% endwith %}
+
+      <form method="post" action="{{ url_for('inventory.edit_item', item_id=item.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label for="name">Name</label>
+          <input id="name" name="name" maxlength="160" value="{{ item.name }}" required>
+        </div>
+        <div>
+          <label for="description">Description</label>
+          <textarea id="description" name="description" maxlength="2000">{{ item.description }}</textarea>
+        </div>
+        <div>
+          <label for="quantity">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min="0" value="{{ item.quantity }}" required>
+        </div>
+        <button type="submit">Save Changes</button>
+      </form>
+    </main>
+  </body>
+</html>

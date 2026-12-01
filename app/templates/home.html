@@ -9,6 +9,8 @@
       {% endwith %}
       {% if user %}
         <p>Signed in as {{ user.username }} ({{ user.role }}).</p>
+        <p><a href="{{ url_for('inventory.dashboard') }}">My Inventory Dashboard</a></p>
+        <!-- TODO (Feature C): Add Admin Panel link when user.role == 'admin' -->
         <form method="post" action="{{ url_for('auth.logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit">Log out</button>

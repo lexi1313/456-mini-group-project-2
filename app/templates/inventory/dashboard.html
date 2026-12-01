@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Dashboard | JABA Inventory</title></head>
+  <body>
+    <main>
+      <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+        <!-- TODO (Feature C): Add Admin Panel link when user.role == 'admin' -->
+      </nav>
+      <h1>My Inventory Dashboard</h1>
+      <p>Signed in as {{ user.username }} ({{ user.role }}).</p>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Log out</button>
+      </form>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<p role="alert" class="{{ category }}">{{ message }}</p>{% endfor %}
+      {% endwith %}
+
+      <section>
+        <h2>Add Inventory Item</h2>
+        <form method="post" action="{{ url_for('inventory.create_item') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div>
+            <label for="name">Name</label>
+            <input id="name" name="name" maxlength="160" required>
+          </div>
+          <div>
+            <label for="description">Description</label>
+            <textarea id="description" name="description" maxlength="2000"></textarea>
+          </div>
+          <div>
+            <label for="quantity">Quantity</label>
+            <input id="quantity" name="quantity" type="number" min="0" value="1" required>
+          </div>
+          <button type="submit">Create Item</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>My Items</h2>
+        {% if items %}
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Quantity</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td>{{ item.id }}</td>
+                  <td><a href="{{ url_for('inventory.view_item', item_id=item.id) }}">{{ item.name }}</a></td>
+                  <td>{{ item.description }}</td>
+                  <td>{{ item.quantity }}</td>
+                  <td>
+                    <a href="{{ url_for('inventory.view_item', item_id=item.id) }}">View</a>
+                    <a href="{{ url_for('inventory.edit_item', item_id=item.id) }}">Edit</a>
+                    <form method="post" action="{{ url_for('inventory.delete_item', item_id=item.id) }}" style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p>You do not have any inventory items yet.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
