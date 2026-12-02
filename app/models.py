@@ -61,6 +61,18 @@ class AuditLog(db.Model):
     )
 
 
-# TODO (Feature C): Add LoginAttempt model for login rate-limiting (R7).
+class LoginAttempt(db.Model):
+    """Track login attempts to enforce rate-limiting on /login."""
 
+    __tablename__ = "login_attempts"
 
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), nullable=False, index=True)
+    ip_address = db.Column(db.String(45), nullable=False, index=True)
+    success = db.Column(db.Boolean, nullable=False, default=False)
+    timestamp = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        index=True,
+    )

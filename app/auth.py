@@ -1,12 +1,15 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from functools import wraps
 import time
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from .extensions import db
-from .models import AuditLog, InventoryItem, User
+from .models import AuditLog, InventoryItem, User, LoginAttempt
+
+MAX_LOGIN_FAILED_ATTEMPTS = 5
+LOGIN_LOCKOUT_WINDOW = timedelta(minutes=5)
 
 auth = Blueprint("auth", __name__)
 _USER_NOT_LOADED = object()
@@ -93,20 +96,53 @@ def require_item_access(user, item: InventoryItem, action: str) -> None:
         abort(403)
 
 
+def _recent_failed_attempts(username: str, ip_address: str) -> int:
+    """Count failed login attempts within the 5-minute lockout window."""
+    cutoff = datetime.now(timezone.utc) - LOGIN_LOCKOUT_WINDOW
+    stmt = select(func.count(LoginAttempt.id)).where(
+        LoginAttempt.success.is_(False),
+        LoginAttempt.timestamp >= cutoff,
+    )
+    if username:
+        stmt = stmt.where(LoginAttempt.username == username)
+    else:
+        stmt = stmt.where(LoginAttempt.ip_address == ip_address)
+    return db.session.scalar(stmt) or 0
+
+
+def _record_login_attempt(username: str, ip_address: str, success: bool) -> None:
+    """Persist a login attempt for rate-limiting checks."""
+    attempt = LoginAttempt(
+        username=username[:80],
+        ip_address=ip_address[:45],
+        success=success,
+        timestamp=datetime.now(timezone.utc),
+    )
+    db.session.add(attempt)
+    db.session.commit()
+
 @auth.route("/login", methods=["GET", "POST"])
 def login():
-    # TODO (Feature C): Enforce login rate-limiting (HTTP 429 after 5 failed attempts in 5 minutes) (R7).
     if current_user() is not None:
         return redirect(url_for("home"))
 
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
+        ip_address = request.remote_addr or "unknown"
         user = db.session.scalar(select(User).where(User.username == username))
 
+        if _recent_failed_attempts(username, ip_address) >= MAX_LOGIN_FAILED_ATTEMPTS:
+            action = f"login_rate_limited:{username or ip_address}"[:120]
+            log_denied_access(user, action)
+            abort(429)
+
         if user is None or not user.check_password(password):
+            _record_login_attempt(username, ip_address, success=False)
             flash("Invalid username or password.", "error")
             return render_template("auth/login.html"), 401
+
+        _record_login_attempt(username, ip_address, success=True)
 
         # Set new authenticated data before regenerate so the old pre-login SID is
         # removed by Flask-Session and the new SID is persisted with the user ID.
