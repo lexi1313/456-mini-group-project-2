@@ -3,7 +3,7 @@ from functools import wraps
 import time
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 
 from .extensions import db
 from .models import AuditLog, InventoryItem, User, LoginAttempt
@@ -97,16 +97,17 @@ def require_item_access(user, item: InventoryItem, action: str) -> None:
 
 
 def _recent_failed_attempts(username: str, ip_address: str) -> int:
-    """Count failed login attempts within the 5-minute lockout window."""
+    """Count failed login attempts by IP or username within the 5-minute window."""
     cutoff = datetime.now(timezone.utc) - LOGIN_LOCKOUT_WINDOW
+    conditions = [LoginAttempt.ip_address == ip_address]
+    if username:
+        conditions.append(LoginAttempt.username == username)
+
     stmt = select(func.count(LoginAttempt.id)).where(
         LoginAttempt.success.is_(False),
         LoginAttempt.timestamp >= cutoff,
+        or_(*conditions),
     )
-    if username:
-        stmt = stmt.where(LoginAttempt.username == username)
-    else:
-        stmt = stmt.where(LoginAttempt.ip_address == ip_address)
     return db.session.scalar(stmt) or 0
 
 
