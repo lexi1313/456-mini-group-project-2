@@ -9,6 +9,8 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///inventory.db")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Seed user1, user2, admin and sample items when the database is empty.
+    SEED_ON_STARTUP = os.environ.get("SEED_ON_STARTUP", "1").lower() in {"1", "true", "yes"}
 
     # Flask-Session stores session contents in the configured SQLAlchemy database.
     SESSION_TYPE = "sqlalchemy"

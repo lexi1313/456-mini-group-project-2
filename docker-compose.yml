@@ -1,0 +1,19 @@
+services:
+  web:
+    build: .
+    image: jaba-inventory:latest
+    container_name: jaba-inventory
+    ports:
+      - "8000:8000"
+    environment:
+      # Leave SECRET_KEY unset to get a fresh random key on each start (sessions
+      # are invalidated on restart). Set it in a local .env file to keep sessions.
+      SECRET_KEY: ${SECRET_KEY:-}
+      SEED_ON_STARTUP: "1"
+      SESSION_COOKIE_SECURE: "0"
+    volumes:
+      - jaba-data:/app/instance
+    restart: unless-stopped
+
+volumes:
+  jaba-data:
