@@ -1,34 +1,17 @@
 import re
-import tempfile
 import unittest
-from pathlib import Path
 
 from sqlalchemy import select
 
-from app import create_app
 from app.extensions import db
 from app.models import AuditLog, InventoryItem, User
+from tests._app import get_test_app
 
 
 class InventoryIDORTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmpdir = tempfile.TemporaryDirectory()
-        db_path = Path(cls.tmpdir.name) / "test.db"
-        cls.app = create_app(
-            {
-                "TESTING": True,
-                "SQLALCHEMY_DATABASE_URI": f"sqlite:///{db_path.as_posix()}",
-                "SECRET_KEY": "test-secret-key",
-            }
-        )
-
-    @classmethod
-    def tearDownClass(cls):
-        with cls.app.app_context():
-            db.session.remove()
-            db.engine.dispose()
-        cls.tmpdir.cleanup()
+        cls.app = get_test_app()
 
     def setUp(self):
         self.client = self.app.test_client()

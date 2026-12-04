@@ -97,14 +97,26 @@ def require_item_access(user, item: InventoryItem, action: str) -> None:
 
 
 def _recent_failed_attempts(ip_address: str) -> int:
-    """Count failed login attempts by IP within the 5-minute window."""
+    """Count failed login attempts by IP since the last successful login within the window."""
     cutoff = datetime.now(timezone.utc) - LOGIN_LOCKOUT_WINDOW
 
-    stmt = select(func.count(LoginAttempt.id)).where(
+    last_success_id = db.session.scalar(
+        select(func.max(LoginAttempt.id)).where(
+            LoginAttempt.ip_address == ip_address,
+            LoginAttempt.success.is_(True),
+            LoginAttempt.timestamp >= cutoff,
+        )
+    )
+
+    conditions = [
         LoginAttempt.success.is_(False),
         LoginAttempt.timestamp >= cutoff,
         LoginAttempt.ip_address == ip_address,
-    )
+    ]
+    if last_success_id is not None:
+        conditions.append(LoginAttempt.id > last_success_id)
+
+    stmt = select(func.count(LoginAttempt.id)).where(*conditions)
     return db.session.scalar(stmt) or 0
 
 
@@ -128,12 +140,14 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         ip_address = request.remote_addr or "unknown"
-        user = db.session.scalar(select(User).where(User.username == username))
 
         if _recent_failed_attempts(ip_address) >= MAX_LOGIN_FAILED_ATTEMPTS:
-            action = f"login_rate_limited:{username or ip_address}"[:120]
-            log_denied_access(user, action)
+            target = f"{username}@{ip_address}" if username else ip_address
+            action = f"login_rate_limited:{target}"[:120]
+            log_denied_access(None, action)
             abort(429)
+
+        user = db.session.scalar(select(User).where(User.username == username))
 
         if user is None or not user.check_password(password):
             _record_login_attempt(username, ip_address, success=False)
