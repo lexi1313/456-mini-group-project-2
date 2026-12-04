@@ -18,7 +18,7 @@ session tokens on subsequent requests.
 * At least two protected operations (e.g., viewing private profile/records and updating/deleting a
 resource) enforced via session-linked authorization.
 
-## How AI Was Used
+## Reflection: How AI Was Used
 * **Braden:** Used Gemini 4 Hydrogen to build inventory/IDOR features, fixed auth rate-limiting/logging, wrote security tests, review code. Also used Gemini 4 Neon to double-check our QAS and Requirements for grammar and comprehensiveness.
 * **Alexa:** Used OpenAI Codex to integrate shared Flask implementation and build the initial app foundation/skeleton. This includes user and inventory models, server sessions, authentication helper methods, login/logout behaviour, all while sticking to our security requirements. Grammarly was used for the team PDF to check grammar. 
 * **Jackson:** [Describe AI usage]
