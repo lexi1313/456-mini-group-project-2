@@ -3,7 +3,7 @@ from functools import wraps
 import time
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func
 
 from .extensions import db
 from .models import AuditLog, InventoryItem, User, LoginAttempt
@@ -96,17 +96,14 @@ def require_item_access(user, item: InventoryItem, action: str) -> None:
         abort(403)
 
 
-def _recent_failed_attempts(username: str, ip_address: str) -> int:
-    """Count failed login attempts by IP or username within the 5-minute window."""
+def _recent_failed_attempts(ip_address: str) -> int:
+    """Count failed login attempts by IP within the 5-minute window."""
     cutoff = datetime.now(timezone.utc) - LOGIN_LOCKOUT_WINDOW
-    conditions = [LoginAttempt.ip_address == ip_address]
-    if username:
-        conditions.append(LoginAttempt.username == username)
 
     stmt = select(func.count(LoginAttempt.id)).where(
         LoginAttempt.success.is_(False),
         LoginAttempt.timestamp >= cutoff,
-        or_(*conditions),
+        LoginAttempt.ip_address == ip_address,
     )
     return db.session.scalar(stmt) or 0
 
@@ -133,7 +130,7 @@ def login():
         ip_address = request.remote_addr or "unknown"
         user = db.session.scalar(select(User).where(User.username == username))
 
-        if _recent_failed_attempts(username, ip_address) >= MAX_LOGIN_FAILED_ATTEMPTS:
+        if _recent_failed_attempts(ip_address) >= MAX_LOGIN_FAILED_ATTEMPTS:
             action = f"login_rate_limited:{username or ip_address}"[:120]
             log_denied_access(user, action)
             abort(429)
