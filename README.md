@@ -17,3 +17,9 @@ session tokens on subsequent requests.
   * An authenticated administrator authorized to conduct protected operations.
 * At least two protected operations (e.g., viewing private profile/records and updating/deleting a
 resource) enforced via session-linked authorization.
+
+## How AI Was Used
+* **Braden:** Used Gemini 4 Hydrogen to build inventory/IDOR features, fixed auth rate-limiting/logging, wrote security tests, review code. Also used Gemini 4 Neon to double check our QAS and Requirements for grammar and comprehensiveness.
+* **Alexa:** [Describe AI usage]
+* **Jackson:** [Describe AI usage]
+* **Adrian:** [Describe AI usage]
