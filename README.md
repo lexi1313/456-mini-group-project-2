@@ -22,4 +22,4 @@ resource) enforced via session-linked authorization.
 * **Braden:** Used Gemini 4 Hydrogen to build inventory/IDOR features, fixed auth rate-limiting/logging, wrote security tests, review code. Also used Gemini 4 Neon to double-check our QAS and Requirements for grammar and comprehensiveness.
 * **Alexa:** Used OpenAI Codex to integrate shared Flask implementation and build the initial app foundation/skeleton. This includes user and inventory models, server sessions, authentication helper methods, login/logout behaviour, all while sticking to our security requirements. Grammarly was used for the team PDF to check grammar. 
 * **Jackson:** [Describe AI usage]
-* **Adrian:** [Describe AI usage]
+* **Adrian:** Used Gemini Neon model to build the admin functionality and html file, implemented the failed log in counter checker, and fixed any mistakes that could have caused issues for other users.
