@@ -1,9 +1,9 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy import select
 
-from .auth import current_user, login_required, require_item_access
+from .auth import current_user, login_required, require_item_access, admin_required
 from .extensions import db
-from .models import InventoryItem
+from .models import InventoryItem, AuditLog
 
 inventory = Blueprint("inventory", __name__)
 
@@ -124,6 +124,25 @@ def delete_item(item_id: int):
     return redirect(url_for("inventory.dashboard"))
 
 
-# TODO (Feature C): Add an admin blueprint (or /admin/* routes here) protected by
-# @admin_required for viewing all users' inventory items, managing items as admin,
-# and viewing AuditLog records.
+@inventory.get("/admin/")
+@admin_required
+def admin_dashboard():
+    items = db.session.scalars(
+        select(InventoryItem).
+        order_by(InventoryItem.id.desc())
+    ).all()
+    logs = db.session.scalars(
+        select(AuditLog).
+        order_by(AuditLog.timestamp.desc())
+    ).all()
+
+    return render_template("admin/dashboard.html", user=current_user(), items=items, logs=logs)
+
+@inventory.post("/admin/items/<int:item_id>/delete")
+@admin_required
+def admin_delete_item(item_id: int):
+    item = db.get_or_404(InventoryItem, item_id)
+    db.session.delete(item)
+    db.session.commit()
+    flash("Inventory item deleted.", "success")
+    return redirect(url_for("inventory.admin_dashboard"))

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Admin Panel | JABA Inventory</title>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('inventory.dashboard') }}">My Dashboard</a>
+        <a href="{{ url_for('inventory.admin_dashboard') }}">Admin Panel</a>
+      </nav>
+
+      <h1>Admin Panel</h1>
+      <p>Signed in as {{ user.username }} ({{ user.role }}).</p>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Log out</button>
+      </form>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <p role="alert" class="{{ category }}">{{ message }}</p>
+        {% endfor %}
+      {% endwith %}
+
+      <section>
+        <h2>All Inventory Items</h2>
+        {% if items %}
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Owner</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Quantity</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+                <tr>
+                  <td>{{ item.id }}</td>
+                  <td>{{ item.owner.username }} (ID: {{ item.owner_id }})</td>
+                  <td><a href="{{ url_for('inventory.view_item', item_id=item.id) }}">{{ item.name }}</a></td>
+                  <td>{{ item.description }}</td>
+                  <td>{{ item.quantity }}</td>
+                  <td>
+                    <a href="{{ url_for('inventory.view_item', item_id=item.id) }}">View</a>
+                    <a href="{{ url_for('inventory.edit_item', item_id=item.id) }}">Edit</a>
+                    <form method="post" action="{{ url_for('inventory.admin_delete_item', item_id=item.id) }}" style="display:inline;">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p>No inventory items found.</p>
+        {% endif %}
+      </section>
+
+      <section>
+        <h2>Audit Logs</h2>
+        {% if logs %}
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp (UTC)</th>
+                <th>User ID</th>
+                <th>Action</th>
+                <th>Target Resource</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for log in logs %}
+                <tr>
+                  <td>{{ log.id }}</td>
+                  <td>{{ log.timestamp.strftime("%Y-%m-%d %H:%M:%S UTC") }}</td>
+                  <td>{{ log.user_id if log.user_id is not none else "anonymous" }}</td>
+                  <td>{{ log.action }}</td>
+                  <td>{{ log.target_resource or "-" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p>No audit log entries found.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

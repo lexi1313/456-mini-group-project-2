@@ -67,6 +67,10 @@ def create_app(test_config=None):
     def forbidden(_error):
         return render_template("errors/403.html"), 403
 
+    @app.errorhandler(429)
+    def too_many_requests(_error):
+        return render_template("errors/429.html"), 429, {"Retry-After": "300"}
+
     with app.app_context():
         db.create_all()
 
