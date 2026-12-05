@@ -17,6 +17,12 @@ def create_app(test_config=None):
 
     db.init_app(app)
     app.config["SESSION_SQLALCHEMY"] = db
+    # Flask-Session defines its session table on the shared metadata each time
+    # init_app runs; drop the stale definition so create_app() can be called
+    # more than once per process (e.g., by several test modules).
+    session_table = app.config["SESSION_SQLALCHEMY_TABLE"]
+    if session_table in db.metadata.tables:
+        db.metadata.remove(db.metadata.tables[session_table])
     server_sessions.init_app(app)
     csrf.init_app(app)
 
@@ -71,8 +77,17 @@ def create_app(test_config=None):
     def too_many_requests(_error):
         return render_template("errors/429.html"), 429, {"Retry-After": "300"}
 
+    from .seed import register_seed_command, seed_if_empty
+
+    register_seed_command(app)
+
     with app.app_context():
         db.create_all()
+        # Auto-seed test accounts and sample items on an empty database. Tests
+        # manage their own fixtures, so seeding is skipped when TESTING is set.
+        if app.config.get("SEED_ON_STARTUP", True) and not app.config.get("TESTING"):
+            if seed_if_empty():
+                app.logger.info("Seeded empty database with user1, user2, admin and sample items.")
 
     return app
 
